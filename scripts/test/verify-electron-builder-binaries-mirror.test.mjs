@@ -264,11 +264,8 @@ test("未显式配置 mirror 时按内网 deps 推导默认地址", () => {
     }),
     "https://deps.example.test/zcode/deps/electron-builder-binaries/",
   );
-  // 闭源树的内网默认机器是 intranet.example.invalid；与 bundle.mjs 的默认镜像同源。
-  assert.equal(
-    resolveVerifyMirror({}),
-    "http://intranet.example.invalid:12345/zcode/deps/electron-builder-binaries/",
-  );
+  // 开源树没有默认内网机器：未配置任何来源时必须明确失败。
+  assert.throws(() => resolveVerifyMirror({}), /ZCODE_DEPS_BASE_URL or INTRANET_MACHINE_HOST/);
 });
 
 // 评审 CR-02 回归：入口判断曾在 POSIX 上恒不匹配，CLI 以退出码 0 假成功。
@@ -317,7 +314,8 @@ test("CLI --help 输出用法并以 0 退出", async () => {
 });
 
 test("CLI 非法宿主架构以非零退出", async () => {
-  const result = await runCli(["--host-arch", "bogus"]);
+  // 显式给出 mirror，保证失败来自宿主架构校验，而不是缺少镜像配置。
+  const result = await runCli(["--host-arch", "bogus", "--mirror", "http://127.0.0.1:9/"]);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr + result.stdout, /bogus|架构|asset|darwin/);
 });
