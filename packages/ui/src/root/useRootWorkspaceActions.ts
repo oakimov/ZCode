@@ -102,7 +102,6 @@ export function useRootWorkspaceActions({
   updateAppSettings,
   setOAuthError,
   setUser,
-  onProviderFamilyDomainClearedAfterLogout,
   setLogoutRelaunchPending,
   userId,
   onOpenRemoteConnection,
@@ -126,7 +125,6 @@ export function useRootWorkspaceActions({
   updateAppSettings: (patch: Partial<AppSettings>) => Promise<void>;
   setOAuthError: (error: string | null) => void;
   setUser: (user: UserInfo | null) => void;
-  onProviderFamilyDomainClearedAfterLogout?: () => void;
   /** 桌面端退出流程露出登录入口前到 App 重启的阻断态；为 true 时 Root 只渲染启动画面。 */
   setLogoutRelaunchPending: (pending: boolean) => void;
   userId?: string;
@@ -528,9 +526,7 @@ export function useRootWorkspaceActions({
     // 不丢失仅存于内存的界面状态。Web 的 RelaunchApp 是 no-op，退出后直接展示登录入口，不进入阻断态。
     if (isDesktop) setLogoutRelaunchPending(true);
     try {
-      if (!nextProviderFamilyDomain) {
-        onProviderFamilyDomainClearedAfterLogout?.();
-      }
+      // 退出登录后保留工作区；重新登录由用户主动发起。
       // ZAI/BigModel provider 已恢复为 App 登录镜像。
       // 派生 Coding/Start key 由 OAuth logout 的 host hook 统一清理，Root 只负责刷新展示态。
       setOAuthError(null);
@@ -551,10 +547,8 @@ export function useRootWorkspaceActions({
     isDesktop,
     requestConfirmation,
     refreshProviderState,
-    onProviderFamilyDomainClearedAfterLogout,
     platform,
     services.oauthService,
-    services.modelSelectionService,
     services.settingService,
     setLogoutRelaunchPending,
     setOAuthError,
